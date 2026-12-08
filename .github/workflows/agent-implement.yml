@@ -199,10 +199,18 @@ jobs:
                    .claude/settings.json .claude/settings.local.json; do
             if [ -e "$f" ]; then echo "== $f"; cat "$f" 2>/dev/null || ls "$f"; else echo "-- no $f"; fi
           done
-          echo "Write .factory/probe.txt containing the word ok, then run the shell command: echo hi. Reply with one line saying what worked." \
-            | claude -p - --permission-mode bypassPermissions --output-format json --model claude-sonnet-5-5 \
-            | jq '{result, permission_denials}'
-          ls -la .factory/probe.txt || true
+          probe() {
+            name="$1"; shift
+            echo "=== probe: $name"
+            echo "Write .factory/probe-$name.txt containing the word ok, then run the shell command: echo hi. Reply with one line saying what worked." \
+              | claude -p - --output-format json --model claude-sonnet-5-5 "$@" \
+              | jq '{result, permission_denials: [.permission_denials[]?.tool_name]}' || true
+            ls -la ".factory/probe-$name.txt" || true
+          }
+          probe bypass --permission-mode bypassPermissions
+          probe skip --dangerously-skip-permissions
+          probe dontask --permission-mode dontAsk --allowedTools "Write,Edit,Bash"
+          probe acceptedits --permission-mode acceptEdits
 
       - name: Build the ticket
         env:
