@@ -41,3 +41,6 @@ stryker.log
 
 # Emails written locally instead of sent
 .outbox/
+
+# Factory agent inputs and outputs (ticket, PR body, screenshots)
+/.factory/
