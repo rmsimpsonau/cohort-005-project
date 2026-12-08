@@ -183,6 +183,21 @@ jobs:
           ' .factory/ticket.json > .factory/ticket.md
           cat .factory/ticket.md
 
+      - name: Allow the agent's tools
+        # The runner's Claude Code ignores bypassPermissions and
+        # --dangerously-skip-permissions (probed in run 48092275206), but
+        # honours an explicit allow list in dontAsk mode. The file is
+        # git-ignored, so the agent cannot commit it.
+        run: |
+          mkdir -p .claude
+          cat > .claude/settings.local.json <<'JSON'
+          {
+            "permissions": {
+              "allow": ["Read", "Write", "Edit", "Glob", "Grep", "Bash"]
+            }
+          }
+          JSON
+
       - name: Diagnose agent permissions
         # Temporary. Shows why the agent's Write and Bash calls were denied
         # under bypassPermissions: version, user, any settings files, and a
@@ -207,10 +222,7 @@ jobs:
               | jq '{result, permission_denials: [.permission_denials[]?.tool_name]}' || true
             ls -la ".factory/probe-$name.txt" || true
           }
-          probe bypass --permission-mode bypassPermissions
-          probe skip --dangerously-skip-permissions
-          probe dontask --permission-mode dontAsk --allowedTools "Write,Edit,Bash"
-          probe acceptedits --permission-mode acceptEdits
+          probe settings --permission-mode dontAsk
 
       - name: Build the ticket
         env:

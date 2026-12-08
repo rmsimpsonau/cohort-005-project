@@ -26,15 +26,14 @@ export const writeJson = (filename: string, value: unknown): void => {
 // the workflow's env in place of CLAUDE_CODE_OAUTH_TOKEN.
 //
 // Sandcastle skips the agent's permission checks only inside a container
-// sandbox. These workflows use noSandbox(), which does not, so a headless run
-// would stall on the first tool that needs approval (reading /tmp, running
-// gh). `bypassPermissions` lets the agent use any tool; the runner is
-// throwaway and the agent's step holds no GitHub token. Claude Code also
-// accepts `permissionMode: "auto"` for AI-mediated approvals instead (Claude
-// only; other agents don't offer it).
+// sandbox, and these workflows use noSandbox(). On the GitHub runner Claude
+// Code also ignores bypassPermissions and --dangerously-skip-permissions (the
+// Write tool is denied under both), so the agent runs in dontAsk mode and the
+// workflow writes .claude/settings.local.json with the allow list. Anything
+// not on that list is denied rather than prompted.
 export const claudeAgent = () =>
   sandcastle.claudeCode("claude-sonnet-5-5", {
-    permissionMode: "bypassPermissions",
+    permissionMode: "dontAsk",
     env: {
       CLAUDE_CODE_OAUTH_TOKEN: required("CLAUDE_CODE_OAUTH_TOKEN"),
     },
